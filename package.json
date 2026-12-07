@@ -1,18 +1,17 @@
 {
-  "name": "Grok bot CLone",
+  "name": "grok-bot-clone",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "private": "true",
+  "private": true,
   "packageManager": "pnpm@11.9.0",
+  "type": "module",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "check-types": "turbo check-types"
+  },
   "devDependencies": {
     "turbo": "^2.11.14"
   }
 }
+
