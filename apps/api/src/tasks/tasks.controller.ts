@@ -23,63 +23,48 @@ export class TasksController {
   @Post('test')
   async createTestJob() {
     const jobId = randomUUID();
-
     const input = {
       message: 'Hello from our AI agent platform!',
       createdAt: new Date().toISOString(),
       simulateFailure: true,
     };
 
-    // 1. Create a permanent execution record
-    const execution = await this.prisma.taskExecution.create({
-      data: {
-        jobId,
-        taskName: 'connectivity-check',
-        input,
-      },
-    });
-
-    try {
-      // 2. Add the job to BullMQ
-      const job = await this.taskQueue.add(
-        'connectivity-check',
-        {
-          ...input,
-          executionId: execution.id,
-        },
-        {
-          jobId,
-          attempts: 3,
-          backoff: {
-            type: 'exponential',
-            delay: 2000,
-          },
-          removeOnComplete: 100,
-          removeOnFail: 500,
-        },
-      );
-
-      return {
-        success: true,
-        message: 'Job added successfully',
-        jobId: job.id,
-        executionId: execution.id,
-      };
-    } catch (error) {
-      // 3. Record queue submission failure
-      await this.prisma.taskExecution.update({
-        where: { id: execution.id },
+    const result = await this.prisma.$transaction(async (tx) => {
+      const execution = await tx.taskExecution.create({
         data: {
-          status: 'FAILED',
-          error: error instanceof Error ? error.message : String(error),
-          completedAt: new Date(),
+          jobId,
+          taskName: 'connectivity-check',
+          input,
         },
       });
 
-      throw error;
-    }
-  }
+      const outboxEvent = await tx.outboxEvent.create({
+        data: {
+          eventType: 'TASK_CREATED',
+          aggregateId: execution.id,
+          payload: {
+            jobId,
+            executionId: execution.id,
+            taskName: 'connectivity-check',
+            ...input,
+          },
+        },
+      });
 
+      return {
+        execution,
+        outboxEvent,
+      };
+    });
+
+    return {
+      success: true,
+      message: 'Task and outbox event created successfully',
+      jobId,
+      executionId: result.execution.id,
+      outboxEventId: result.outboxEvent.id,
+    };
+  }
   @Get('health')
   async checkQueue() {
     const counts = await this.taskQueue.getJobCounts();
