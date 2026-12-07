@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { Controller, Get, Post } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -63,9 +69,7 @@ export class TasksController {
         where: { id: execution.id },
         data: {
           status: 'FAILED',
-          error: error instanceof Error
-            ? error.message
-            : String(error),
+          error: error instanceof Error ? error.message : String(error),
           completedAt: new Date(),
         },
       });
@@ -83,5 +87,20 @@ export class TasksController {
       queue: 'agent-tasks',
       counts,
     };
+  }
+
+  @Get('executions/:id')
+  async getExecution(@Param('id') id: string) {
+    const execution = await this.prisma.taskExecution.findUnique({
+      where: {
+        id,
+      },
+    });
+
+    if (!execution) {
+      throw new NotFoundException('Task execution not found');
+    }
+
+    return execution;
   }
 }
