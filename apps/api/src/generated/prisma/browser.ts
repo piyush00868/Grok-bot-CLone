@@ -47,3 +47,8 @@ export type Message = Prisma.MessageModel
  * 
  */
 export type TaskExecution = Prisma.TaskExecutionModel
+/**
+ * Model OutboxEvent
+ * 
+ */
+export type OutboxEvent = Prisma.OutboxEventModel
