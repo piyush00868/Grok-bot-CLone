@@ -1,40 +1,77 @@
+import { randomUUID } from 'node:crypto';
 import { Controller, Get, Post } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Controller('tasks')
 export class TasksController {
   constructor(
     @InjectQueue('agent-tasks')
     private readonly taskQueue: Queue,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Post('test')
   async createTestJob() {
-    const job = await this.taskQueue.add(
-      'connectivity-check',
-      {
-        message: 'Hello from our AI agent platform!',
-        createdAt: new Date().toISOString(),
-        simulateFailure:true, // Set to true to simulate a failure
-      },
-      {
-        attempts: 3, // Number of retry attempts
-        backoff: {
-          type: 'exponential', // Use exponential backoff strategy
-          delay: 2000, // Initial delay in milliseconds
-        },
-        removeOnComplete:100, // Remove job from queue after completion
-        removeOnFail: 500, // Remove job from queue after failure
-        },
-      
-    );
+    const jobId = randomUUID();
 
-    return {
-      success: true,
-      message: 'Job successfully added to Redis queue',
-      jobId: job.id,
+    const input = {
+      message: 'Hello from our AI agent platform!',
+      createdAt: new Date().toISOString(),
+      simulateFailure: true,
     };
+
+    // 1. Create a permanent execution record
+    const execution = await this.prisma.taskExecution.create({
+      data: {
+        jobId,
+        taskName: 'connectivity-check',
+        input,
+      },
+    });
+
+    try {
+      // 2. Add the job to BullMQ
+      const job = await this.taskQueue.add(
+        'connectivity-check',
+        {
+          ...input,
+          executionId: execution.id,
+        },
+        {
+          jobId,
+          attempts: 3,
+          backoff: {
+            type: 'exponential',
+            delay: 2000,
+          },
+          removeOnComplete: 100,
+          removeOnFail: 500,
+        },
+      );
+
+      return {
+        success: true,
+        message: 'Job added successfully',
+        jobId: job.id,
+        executionId: execution.id,
+      };
+    } catch (error) {
+      // 3. Record queue submission failure
+      await this.prisma.taskExecution.update({
+        where: { id: execution.id },
+        data: {
+          status: 'FAILED',
+          error: error instanceof Error
+            ? error.message
+            : String(error),
+          completedAt: new Date(),
+        },
+      });
+
+      throw error;
+    }
   }
 
   @Get('health')
