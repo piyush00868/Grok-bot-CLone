@@ -66,3 +66,8 @@ export type Conversation = Prisma.ConversationModel
  * 
  */
 export type Message = Prisma.MessageModel
+/**
+ * Model TaskExecution
+ * 
+ */
+export type TaskExecution = Prisma.TaskExecutionModel
