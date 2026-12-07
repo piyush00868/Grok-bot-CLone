@@ -16,7 +16,18 @@ export class TasksController {
       {
         message: 'Hello from our AI agent platform!',
         createdAt: new Date().toISOString(),
+        simulateFailure:true, // Set to true to simulate a failure
       },
+      {
+        attempts: 3, // Number of retry attempts
+        backoff: {
+          type: 'exponential', // Use exponential backoff strategy
+          delay: 2000, // Initial delay in milliseconds
+        },
+        removeOnComplete:100, // Remove job from queue after completion
+        removeOnFail: 500, // Remove job from queue after failure
+        },
+      
     );
 
     return {
