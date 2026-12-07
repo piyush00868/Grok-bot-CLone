@@ -74,3 +74,32 @@ model Message {
   conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   createdAt      DateTime      @default(now())
 }
+
+enum TaskExecutionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model TaskExecution {
+  id          String              @id @default(uuid()) @db.Uuid
+  jobId       String
+  queueName   String              @default("agent-tasks")
+  taskName    String
+  status      TaskExecutionStatus @default(PENDING)
+
+  attempts    Int                 @default(0)
+  input       Json
+  output      Json?
+  error       String?             @db.Text
+
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@unique([queueName, jobId])
+  @@index([status])
+  @@index([createdAt])
+}
