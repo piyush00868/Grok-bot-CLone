@@ -1,5 +1,4 @@
 import { Queue } from "bullmq";
-import { randomUUID } from "node:crypto";
 import { PrismaClient } from "../../api/src/generated/prisma/client.js";
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 10;
@@ -61,21 +60,25 @@ function startOutboxLeaseHeartbeat(prisma: PrismaClient, event: OutboxEvent) {
 
   timer.unref();
 
-  return function stopHeartbeat(): Promise<boolean> {
-    if (!stopPromise) {
-      stopped = true;
-      clearInterval(timer);
+  return {
+    isLeaseLost: () => leaseLost,
 
-      stopPromise = (async () => {
-        if (heartbeatInFlight) {
-          await heartbeatInFlight;
-        }
+    stop: async (): Promise<boolean> => {
+      if (!stopPromise) {
+        stopped = true;
+        clearInterval(timer);
 
-        return leaseLost;
-      })();
-    }
+        stopPromise = (async () => {
+          if (heartbeatInFlight) {
+            await heartbeatInFlight;
+          }
 
-    return stopPromise;
+          return leaseLost;
+        })();
+      }
+
+      return stopPromise;
+    },
   };
 }
 
@@ -119,7 +122,7 @@ export async function dispatchPendingEvents(
   `;
 
   for (const event of events) {
-    const stopHeartbeat = startOutboxLeaseHeartbeat(prisma, event);
+    const heartbeat = startOutboxLeaseHeartbeat(prisma, event);
     try {
       if (event.eventType !== "TASK_CREATED") {
         throw new Error(`Unsupported event type: ${event.eventType}`);
@@ -129,6 +132,10 @@ export async function dispatchPendingEvents(
 
       if (!payload.jobId || !payload.executionId || !payload.taskName) {
         throw new Error("Invalid TASK_CREATED payload");
+      }
+
+      if (heartbeat.isLeaseLost()) {
+        throw new Error("Outbox lease lost before publishing");
       }
 
       await queue.add(payload.taskName, payload, {
@@ -198,7 +205,7 @@ export async function dispatchPendingEvents(
         errorMessage,
       );
     } finally {
-      const leaseLost = await stopHeartbeat();
+      const leaseLost = await heartbeat.stop();
 
       if (leaseLost) {
         console.warn(`Dispatcher lost ownership of event ${event.id}`);
