@@ -1,7 +1,7 @@
 import { Queue } from "bullmq";
 import { PrismaClient } from "../../api/src/generated/prisma/client.js";
 const MAX_ATTEMPTS = 5;
-const BATCH_SIZE = 10;
+const BATCH_SIZE = 1;
 const LOCK_TIMEOUT_SECONDS = 60;
 const HEARTBEAT_INTERVAL_MS = 20_000;
 
@@ -134,7 +134,18 @@ export async function dispatchPendingEvents(
         throw new Error("Invalid TASK_CREATED payload");
       }
 
-      if (heartbeat.isLeaseLost()) {
+      const ownership = await prisma.outboxEvent.updateMany({
+        where: {
+          id: event.id,
+          lockToken: event.lockToken,
+          status: "PROCESSING",
+        },
+        data: {
+          lockedAt: new Date(),
+        },
+      });
+
+      if (ownership.count !== 1 || heartbeat.isLeaseLost()) {
         throw new Error("Outbox lease lost before publishing");
       }
 
@@ -167,8 +178,9 @@ export async function dispatchPendingEvents(
         console.warn(
           `Lost ownership of outbox event ${event.id}; cannot mark it PUBLISHED`,
         );
+      } else {
+        console.log(`Outbox event ${event.id} published successfully`);
       }
-
       console.log(`Outbox event ${event.id} published successfully`);
     } catch (error) {
       const errorMessage =
