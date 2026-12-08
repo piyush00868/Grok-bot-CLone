@@ -105,10 +105,14 @@ model TaskExecution {
   completedAt DateTime?
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+  lockedAt    DateTime?
+  lockToken   String?             @db.Uuid
 
   @@unique([queueName, jobId])
   @@index([status])
   @@index([createdAt])
+
+
 }
 
 model OutboxEvent {
@@ -122,6 +126,7 @@ model OutboxEvent {
 
   availableAt  DateTime          @default(now())
   lockedAt     DateTime?
+  lockToken    String?           @db.Uuid
   publishedAt  DateTime?
   lastError    String?           @db.Text
 
