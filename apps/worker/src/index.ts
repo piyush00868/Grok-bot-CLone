@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { dispatchPendingEvents } from "./outbox-dispatcher.js";
 import { Worker, Queue } from "bullmq";
+import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 const prismaClientPath = "../../api/src/generated/prisma/client.js";
 const { PrismaClient } = await import(prismaClientPath);
@@ -50,8 +51,12 @@ const dispatcherInterval = setInterval(() => {
 
 void runDispatcher();
 
+const LEASE_DURATION_MS = 60_000;
+const HEARTBEAT_INTERVAL_MS = 20_000;
+
 const worker = new Worker(
   QUEUE_NAME,
+
   async (job) => {
     const executionId = job.data.executionId as string;
 
@@ -59,22 +64,14 @@ const worker = new Worker(
       throw new Error("Missing executionId in job data");
     }
 
-    // Check whether this execution has already been processed.
     const existingExecution = await prisma.taskExecution.findUnique({
       where: { id: executionId },
-      select: {
-        jobId: true,
-        queueName: true,
-        status: true,
-        output: true,
-      },
     });
 
     if (!existingExecution) {
       throw new Error(`Execution ${executionId} not found`);
     }
 
-    // Ensure this job belongs to the expected execution.
     if (
       existingExecution.jobId !== String(job.id) ||
       existingExecution.queueName !== QUEUE_NAME
@@ -82,68 +79,139 @@ const worker = new Worker(
       throw new Error("Job ID or queue name does not match execution record");
     }
 
-    // Never execute a successfully completed task again.
+    // Terminal-state idempotency checks
     if (existingExecution.status === "COMPLETED") {
       console.log(`Skipping already completed execution: ${executionId}`);
-
-      return (
-        existingExecution.output ?? {
-          success: true,
-          skipped: true,
-        }
-      );
+      return existingExecution.output ?? { success: true, skipped: true };
     }
 
-    // Don't automatically revive a terminally failed execution.
     if (existingExecution.status === "FAILED") {
       console.log(`Skipping permanently failed execution: ${executionId}`);
-
       return {
         success: false,
         skipped: true,
         reason: "Execution already failed",
       };
     }
+
     const attempt = job.attemptsMade + 1;
     const maxAttempts = job.opts.attempts ?? 1;
 
-    console.log(`Processing job ${job.id} | Attempt ${attempt}/${maxAttempts}`);
+    // Generate a unique ownership token for this attempt.
+    const lockToken = randomUUID();
+    const now = new Date();
+    const expiredBefore = new Date(now.getTime() - LEASE_DURATION_MS);
 
-    // Mark execution as processing
-    await prisma.taskExecution.update({
-      where: { id: executionId },
+    // Atomic claim: only one worker can acquire this execution.
+    const claim = await prisma.taskExecution.updateMany({
+      where: {
+        id: executionId,
+        jobId: String(job.id),
+        queueName: QUEUE_NAME,
+        OR: [
+          { status: "PENDING" },
+          {
+            status: "PROCESSING",
+            OR: [{ lockedAt: null }, { lockedAt: { lt: expiredBefore } }],
+          },
+        ],
+      },
       data: {
         status: "PROCESSING",
         attempts: attempt,
-        startedAt: attempt === 1 ? new Date() : undefined,
+        startedAt: attempt === 1 ? now : undefined,
         error: null,
+        lockedAt: now,
+        lockToken,
       },
     });
 
+    if (claim.count !== 1) {
+      const latest = await prisma.taskExecution.findUnique({
+        where: { id: executionId },
+      });
+
+      if (latest?.status === "COMPLETED") {
+        return latest.output ?? { success: true, skipped: true };
+      }
+
+      if (latest?.status === "FAILED") {
+        return {
+          success: false,
+          skipped: true,
+          reason: "Execution already failed",
+        };
+      }
+
+      throw new Error(
+        `Execution ${executionId} is currently claimed by another worker`,
+      );
+    }
+
+    console.log(`Claimed job ${job.id} | Attempt ${attempt}/${maxAttempts}`);
+
+    let leaseLost = false;
+
+    // Keep the lease alive while the task is running.
+    const heartbeat = setInterval(async () => {
+      try {
+        const renewal = await prisma.taskExecution.updateMany({
+          where: {
+            id: executionId,
+            lockToken,
+            status: "PROCESSING",
+          },
+          data: {
+            lockedAt: new Date(),
+          },
+        });
+
+        if (renewal.count !== 1) {
+          leaseLost = true;
+          console.error(`Lease lost for execution ${executionId}`);
+        }
+      } catch (error) {
+        console.error("Lease heartbeat failed:", error);
+      }
+    }, HEARTBEAT_INTERVAL_MS);
+
     try {
-      // Simulate temporary failures
       if (job.data.simulateFailure && job.attemptsMade < 2) {
         throw new Error(`Simulated failure on attempt ${attempt}`);
       }
 
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
+      if (leaseLost) {
+        throw new Error("Worker lost execution lease");
+      }
+
       const output = {
         success: true,
         processedAt: new Date().toISOString(),
       };
 
-      // Save successful execution
-      await prisma.taskExecution.update({
-        where: { id: executionId },
+      // Only the current owner can complete the execution.
+      const completion = await prisma.taskExecution.updateMany({
+        where: {
+          id: executionId,
+          lockToken,
+          status: "PROCESSING",
+        },
         data: {
           status: "COMPLETED",
           attempts: attempt,
           output,
           error: null,
           completedAt: new Date(),
+          lockedAt: null,
+          lockToken: null,
         },
       });
+
+      if (completion.count !== 1) {
+        throw new Error("Could not complete execution: lease ownership lost");
+      }
 
       console.log(`Job ${job.id} completed!`);
 
@@ -154,18 +222,32 @@ const worker = new Worker(
 
       const permanentlyFailed = attempt >= maxAttempts;
 
-      // Save failure or mark as pending for retry
-      await prisma.taskExecution.update({
-        where: { id: executionId },
+      // Release only if this worker still owns the execution.
+      const release = await prisma.taskExecution.updateMany({
+        where: {
+          id: executionId,
+          lockToken,
+          status: "PROCESSING",
+        },
         data: {
           status: permanentlyFailed ? "FAILED" : "PENDING",
           attempts: attempt,
           error: errorMessage,
           completedAt: permanentlyFailed ? new Date() : null,
+          lockedAt: null,
+          lockToken: null,
         },
       });
 
+      if (release.count === 0) {
+        console.warn(
+          `Execution ${executionId} was no longer owned by this worker`,
+        );
+      }
+
       throw error;
+    } finally {
+      clearInterval(heartbeat);
     }
   },
   {
