@@ -46,6 +46,8 @@ export type TaskExecutionMinAggregateOutputType = {
   completedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
+  lockedAt: Date | null
+  lockToken: string | null
 }
 
 export type TaskExecutionMaxAggregateOutputType = {
@@ -60,6 +62,8 @@ export type TaskExecutionMaxAggregateOutputType = {
   completedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
+  lockedAt: Date | null
+  lockToken: string | null
 }
 
 export type TaskExecutionCountAggregateOutputType = {
@@ -76,6 +80,8 @@ export type TaskExecutionCountAggregateOutputType = {
   completedAt: number
   createdAt: number
   updatedAt: number
+  lockedAt: number
+  lockToken: number
   _all: number
 }
 
@@ -100,6 +106,8 @@ export type TaskExecutionMinAggregateInputType = {
   completedAt?: true
   createdAt?: true
   updatedAt?: true
+  lockedAt?: true
+  lockToken?: true
 }
 
 export type TaskExecutionMaxAggregateInputType = {
@@ -114,6 +122,8 @@ export type TaskExecutionMaxAggregateInputType = {
   completedAt?: true
   createdAt?: true
   updatedAt?: true
+  lockedAt?: true
+  lockToken?: true
 }
 
 export type TaskExecutionCountAggregateInputType = {
@@ -130,6 +140,8 @@ export type TaskExecutionCountAggregateInputType = {
   completedAt?: true
   createdAt?: true
   updatedAt?: true
+  lockedAt?: true
+  lockToken?: true
   _all?: true
 }
 
@@ -233,6 +245,8 @@ export type TaskExecutionGroupByOutputType = {
   completedAt: Date | null
   createdAt: Date
   updatedAt: Date
+  lockedAt: Date | null
+  lockToken: string | null
   _count: TaskExecutionCountAggregateOutputType | null
   _avg: TaskExecutionAvgAggregateOutputType | null
   _sum: TaskExecutionSumAggregateOutputType | null
@@ -272,6 +286,8 @@ export type TaskExecutionWhereInput = {
   completedAt?: Prisma.DateTimeNullableFilter<"TaskExecution"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"TaskExecution"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"TaskExecution"> | Date | string
+  lockedAt?: Prisma.DateTimeNullableFilter<"TaskExecution"> | Date | string | null
+  lockToken?: Prisma.UuidNullableFilter<"TaskExecution"> | string | null
 }
 
 export type TaskExecutionOrderByWithRelationInput = {
@@ -288,6 +304,8 @@ export type TaskExecutionOrderByWithRelationInput = {
   completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  lockedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lockToken?: Prisma.SortOrderInput | Prisma.SortOrder
 }
 
 export type TaskExecutionWhereUniqueInput = Prisma.AtLeast<{
@@ -308,6 +326,8 @@ export type TaskExecutionWhereUniqueInput = Prisma.AtLeast<{
   completedAt?: Prisma.DateTimeNullableFilter<"TaskExecution"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"TaskExecution"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"TaskExecution"> | Date | string
+  lockedAt?: Prisma.DateTimeNullableFilter<"TaskExecution"> | Date | string | null
+  lockToken?: Prisma.UuidNullableFilter<"TaskExecution"> | string | null
 }, "id" | "queueName_jobId">
 
 export type TaskExecutionOrderByWithAggregationInput = {
@@ -324,6 +344,8 @@ export type TaskExecutionOrderByWithAggregationInput = {
   completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  lockedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lockToken?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.TaskExecutionCountOrderByAggregateInput
   _avg?: Prisma.TaskExecutionAvgOrderByAggregateInput
   _max?: Prisma.TaskExecutionMaxOrderByAggregateInput
@@ -348,6 +370,8 @@ export type TaskExecutionScalarWhereWithAggregatesInput = {
   completedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"TaskExecution"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"TaskExecution"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"TaskExecution"> | Date | string
+  lockedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"TaskExecution"> | Date | string | null
+  lockToken?: Prisma.UuidNullableWithAggregatesFilter<"TaskExecution"> | string | null
 }
 
 export type TaskExecutionCreateInput = {
@@ -364,6 +388,8 @@ export type TaskExecutionCreateInput = {
   completedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  lockedAt?: Date | string | null
+  lockToken?: string | null
 }
 
 export type TaskExecutionUncheckedCreateInput = {
@@ -380,6 +406,8 @@ export type TaskExecutionUncheckedCreateInput = {
   completedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  lockedAt?: Date | string | null
+  lockToken?: string | null
 }
 
 export type TaskExecutionUpdateInput = {
@@ -396,6 +424,8 @@ export type TaskExecutionUpdateInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type TaskExecutionUncheckedUpdateInput = {
@@ -412,6 +442,8 @@ export type TaskExecutionUncheckedUpdateInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type TaskExecutionCreateManyInput = {
@@ -428,6 +460,8 @@ export type TaskExecutionCreateManyInput = {
   completedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  lockedAt?: Date | string | null
+  lockToken?: string | null
 }
 
 export type TaskExecutionUpdateManyMutationInput = {
@@ -444,6 +478,8 @@ export type TaskExecutionUpdateManyMutationInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type TaskExecutionUncheckedUpdateManyInput = {
@@ -460,6 +496,8 @@ export type TaskExecutionUncheckedUpdateManyInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type TaskExecutionQueueNameJobIdCompoundUniqueInput = {
@@ -481,6 +519,8 @@ export type TaskExecutionCountOrderByAggregateInput = {
   completedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  lockedAt?: Prisma.SortOrder
+  lockToken?: Prisma.SortOrder
 }
 
 export type TaskExecutionAvgOrderByAggregateInput = {
@@ -499,6 +539,8 @@ export type TaskExecutionMaxOrderByAggregateInput = {
   completedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  lockedAt?: Prisma.SortOrder
+  lockToken?: Prisma.SortOrder
 }
 
 export type TaskExecutionMinOrderByAggregateInput = {
@@ -513,6 +555,8 @@ export type TaskExecutionMinOrderByAggregateInput = {
   completedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  lockedAt?: Prisma.SortOrder
+  lockToken?: Prisma.SortOrder
 }
 
 export type TaskExecutionSumOrderByAggregateInput = {
@@ -551,6 +595,8 @@ export type TaskExecutionSelect<ExtArgs extends runtime.Types.Extensions.Interna
   completedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  lockedAt?: boolean
+  lockToken?: boolean
 }, ExtArgs["result"]["taskExecution"]>
 
 export type TaskExecutionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -567,6 +613,8 @@ export type TaskExecutionSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   completedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  lockedAt?: boolean
+  lockToken?: boolean
 }, ExtArgs["result"]["taskExecution"]>
 
 export type TaskExecutionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -583,6 +631,8 @@ export type TaskExecutionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   completedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  lockedAt?: boolean
+  lockToken?: boolean
 }, ExtArgs["result"]["taskExecution"]>
 
 export type TaskExecutionSelectScalar = {
@@ -599,9 +649,11 @@ export type TaskExecutionSelectScalar = {
   completedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  lockedAt?: boolean
+  lockToken?: boolean
 }
 
-export type TaskExecutionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "jobId" | "queueName" | "taskName" | "status" | "attempts" | "input" | "output" | "error" | "startedAt" | "completedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["taskExecution"]>
+export type TaskExecutionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "jobId" | "queueName" | "taskName" | "status" | "attempts" | "input" | "output" | "error" | "startedAt" | "completedAt" | "createdAt" | "updatedAt" | "lockedAt" | "lockToken", ExtArgs["result"]["taskExecution"]>
 
 export type $TaskExecutionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "TaskExecution"
@@ -620,6 +672,8 @@ export type $TaskExecutionPayload<ExtArgs extends runtime.Types.Extensions.Inter
     completedAt: Date | null
     createdAt: Date
     updatedAt: Date
+    lockedAt: Date | null
+    lockToken: string | null
   }, ExtArgs["result"]["taskExecution"]>
   composites: {}
 }
@@ -1056,6 +1110,8 @@ export interface TaskExecutionFieldRefs {
   readonly completedAt: Prisma.FieldRef<"TaskExecution", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"TaskExecution", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"TaskExecution", 'DateTime'>
+  readonly lockedAt: Prisma.FieldRef<"TaskExecution", 'DateTime'>
+  readonly lockToken: Prisma.FieldRef<"TaskExecution", 'String'>
 }
     
 
