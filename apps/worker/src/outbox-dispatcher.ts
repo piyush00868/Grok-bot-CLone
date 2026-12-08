@@ -1,5 +1,6 @@
-import { Queue } from 'bullmq';
-import { PrismaClient } from '../../api/src/generated/prisma/client.js';
+import { Queue } from "bullmq";
+import { randomUUID } from "node:crypto";
+import { PrismaClient } from "../../api/src/generated/prisma/client.js";
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 10;
 const LOCK_TIMEOUT_SECONDS = 60;
@@ -15,6 +16,7 @@ type OutboxEvent = {
     [key: string]: unknown;
   };
   attempts: number;
+  lockToken: string;
 };
 
 export async function dispatchPendingEvents(
@@ -42,6 +44,7 @@ export async function dispatchPendingEvents(
     SET
       "status" = 'PROCESSING',
       "lockedAt" = NOW(),
+      "lockToken" = gen_random_uuid(),
       "attempts" = event."attempts" + 1,
       "updatedAt" = NOW()
     FROM candidates
@@ -51,40 +54,37 @@ export async function dispatchPendingEvents(
       event."eventType",
       event."aggregateId",
       event."payload",
-      event."attempts";
+      event."attempts",
+      event."lockToken";
   `;
 
   for (const event of events) {
     try {
-      if (event.eventType !== 'TASK_CREATED') {
+      if (event.eventType !== "TASK_CREATED") {
         throw new Error(`Unsupported event type: ${event.eventType}`);
       }
 
       const payload = event.payload;
 
       if (!payload.jobId || !payload.executionId || !payload.taskName) {
-        throw new Error('Invalid TASK_CREATED payload');
+        throw new Error("Invalid TASK_CREATED payload");
       }
 
-      await queue.add(
-        payload.taskName,
-        payload,
-        {
-          jobId: payload.jobId,
-          attempts: 3,
-          backoff: {
-            type: 'exponential',
-            delay: 2000,
-          },
-          removeOnComplete: 100,
-          removeOnFail: 500,
+      await queue.add(payload.taskName, payload, {
+        jobId: payload.jobId,
+        attempts: 3,
+        backoff: {
+          type: "exponential",
+          delay: 2000,
         },
-      );
+        removeOnComplete: 100,
+        removeOnFail: 500,
+      });
 
       await prisma.outboxEvent.update({
         where: { id: event.id },
         data: {
-          status: 'PUBLISHED',
+          status: "PUBLISHED",
           publishedAt: new Date(),
           lockedAt: null,
           lastError: null,
@@ -98,15 +98,12 @@ export async function dispatchPendingEvents(
 
       const permanentlyFailed = event.attempts >= MAX_ATTEMPTS;
 
-      const retryDelay = Math.min(
-        1000 * 2 ** event.attempts,
-        60000,
-      );
+      const retryDelay = Math.min(1000 * 2 ** event.attempts, 60000);
 
       await prisma.outboxEvent.update({
         where: { id: event.id },
         data: {
-          status: permanentlyFailed ? 'FAILED' : 'PENDING',
+          status: permanentlyFailed ? "FAILED" : "PENDING",
           availableAt: permanentlyFailed
             ? new Date()
             : new Date(Date.now() + retryDelay),
