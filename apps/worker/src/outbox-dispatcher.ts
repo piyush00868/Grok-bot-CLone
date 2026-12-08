@@ -4,6 +4,7 @@ import { PrismaClient } from "../../api/src/generated/prisma/client.js";
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 10;
 const LOCK_TIMEOUT_SECONDS = 60;
+const HEARTBEAT_INTERVAL_MS = 20_000;
 
 type OutboxEvent = {
   id: string;
@@ -18,6 +19,65 @@ type OutboxEvent = {
   attempts: number;
   lockToken: string;
 };
+
+function startOutboxLeaseHeartbeat(prisma: PrismaClient, event: OutboxEvent) {
+  let leaseLost = false;
+  let stopped = false;
+  let heartbeatInFlight: Promise<void> | null = null;
+  let stopPromise: Promise<boolean> | null = null;
+
+  const timer = setInterval(() => {
+    if (stopped || leaseLost || heartbeatInFlight) {
+      return;
+    }
+
+    heartbeatInFlight = (async () => {
+      try {
+        const renewal = await prisma.outboxEvent.updateMany({
+          where: {
+            id: event.id,
+            lockToken: event.lockToken,
+            status: "PROCESSING",
+          },
+          data: {
+            lockedAt: new Date(),
+          },
+        });
+
+        if (renewal.count !== 1) {
+          leaseLost = true;
+
+          console.error(`Lost lease for outbox event ${event.id}`);
+        }
+      } catch (error) {
+        leaseLost = true;
+
+        console.error(`Heartbeat failed for outbox event ${event.id}:`, error);
+      }
+    })().finally(() => {
+      heartbeatInFlight = null;
+    });
+  }, HEARTBEAT_INTERVAL_MS);
+
+  timer.unref();
+
+  return function stopHeartbeat(): Promise<boolean> {
+    if (!stopPromise) {
+      stopped = true;
+      clearInterval(timer);
+
+      stopPromise = (async () => {
+        if (heartbeatInFlight) {
+          await heartbeatInFlight;
+        }
+
+        return leaseLost;
+      })();
+    }
+
+    return stopPromise;
+  };
+}
 
 export async function dispatchPendingEvents(
   prisma: PrismaClient,
@@ -59,6 +119,7 @@ export async function dispatchPendingEvents(
   `;
 
   for (const event of events) {
+    const stopHeartbeat = startOutboxLeaseHeartbeat(prisma, event);
     try {
       if (event.eventType !== "TASK_CREATED") {
         throw new Error(`Unsupported event type: ${event.eventType}`);
@@ -136,6 +197,12 @@ export async function dispatchPendingEvents(
         `Outbox event ${event.id} failed on attempt ${event.attempts}:`,
         errorMessage,
       );
+    } finally {
+      const leaseLost = await stopHeartbeat();
+
+      if (leaseLost) {
+        console.warn(`Dispatcher lost ownership of event ${event.id}`);
+      }
     }
   }
 
