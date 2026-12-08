@@ -42,6 +42,7 @@ export type OutboxEventMinAggregateOutputType = {
   attempts: number | null
   availableAt: Date | null
   lockedAt: Date | null
+  lockToken: string | null
   publishedAt: Date | null
   lastError: string | null
   createdAt: Date | null
@@ -56,6 +57,7 @@ export type OutboxEventMaxAggregateOutputType = {
   attempts: number | null
   availableAt: Date | null
   lockedAt: Date | null
+  lockToken: string | null
   publishedAt: Date | null
   lastError: string | null
   createdAt: Date | null
@@ -71,6 +73,7 @@ export type OutboxEventCountAggregateOutputType = {
   attempts: number
   availableAt: number
   lockedAt: number
+  lockToken: number
   publishedAt: number
   lastError: number
   createdAt: number
@@ -95,6 +98,7 @@ export type OutboxEventMinAggregateInputType = {
   attempts?: true
   availableAt?: true
   lockedAt?: true
+  lockToken?: true
   publishedAt?: true
   lastError?: true
   createdAt?: true
@@ -109,6 +113,7 @@ export type OutboxEventMaxAggregateInputType = {
   attempts?: true
   availableAt?: true
   lockedAt?: true
+  lockToken?: true
   publishedAt?: true
   lastError?: true
   createdAt?: true
@@ -124,6 +129,7 @@ export type OutboxEventCountAggregateInputType = {
   attempts?: true
   availableAt?: true
   lockedAt?: true
+  lockToken?: true
   publishedAt?: true
   lastError?: true
   createdAt?: true
@@ -226,6 +232,7 @@ export type OutboxEventGroupByOutputType = {
   attempts: number
   availableAt: Date
   lockedAt: Date | null
+  lockToken: string | null
   publishedAt: Date | null
   lastError: string | null
   createdAt: Date
@@ -264,6 +271,7 @@ export type OutboxEventWhereInput = {
   attempts?: Prisma.IntFilter<"OutboxEvent"> | number
   availableAt?: Prisma.DateTimeFilter<"OutboxEvent"> | Date | string
   lockedAt?: Prisma.DateTimeNullableFilter<"OutboxEvent"> | Date | string | null
+  lockToken?: Prisma.UuidNullableFilter<"OutboxEvent"> | string | null
   publishedAt?: Prisma.DateTimeNullableFilter<"OutboxEvent"> | Date | string | null
   lastError?: Prisma.StringNullableFilter<"OutboxEvent"> | string | null
   createdAt?: Prisma.DateTimeFilter<"OutboxEvent"> | Date | string
@@ -279,6 +287,7 @@ export type OutboxEventOrderByWithRelationInput = {
   attempts?: Prisma.SortOrder
   availableAt?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lockToken?: Prisma.SortOrderInput | Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -297,6 +306,7 @@ export type OutboxEventWhereUniqueInput = Prisma.AtLeast<{
   attempts?: Prisma.IntFilter<"OutboxEvent"> | number
   availableAt?: Prisma.DateTimeFilter<"OutboxEvent"> | Date | string
   lockedAt?: Prisma.DateTimeNullableFilter<"OutboxEvent"> | Date | string | null
+  lockToken?: Prisma.UuidNullableFilter<"OutboxEvent"> | string | null
   publishedAt?: Prisma.DateTimeNullableFilter<"OutboxEvent"> | Date | string | null
   lastError?: Prisma.StringNullableFilter<"OutboxEvent"> | string | null
   createdAt?: Prisma.DateTimeFilter<"OutboxEvent"> | Date | string
@@ -312,6 +322,7 @@ export type OutboxEventOrderByWithAggregationInput = {
   attempts?: Prisma.SortOrder
   availableAt?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lockToken?: Prisma.SortOrderInput | Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -335,6 +346,7 @@ export type OutboxEventScalarWhereWithAggregatesInput = {
   attempts?: Prisma.IntWithAggregatesFilter<"OutboxEvent"> | number
   availableAt?: Prisma.DateTimeWithAggregatesFilter<"OutboxEvent"> | Date | string
   lockedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"OutboxEvent"> | Date | string | null
+  lockToken?: Prisma.UuidNullableWithAggregatesFilter<"OutboxEvent"> | string | null
   publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"OutboxEvent"> | Date | string | null
   lastError?: Prisma.StringNullableWithAggregatesFilter<"OutboxEvent"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"OutboxEvent"> | Date | string
@@ -350,6 +362,7 @@ export type OutboxEventCreateInput = {
   attempts?: number
   availableAt?: Date | string
   lockedAt?: Date | string | null
+  lockToken?: string | null
   publishedAt?: Date | string | null
   lastError?: string | null
   createdAt?: Date | string
@@ -365,6 +378,7 @@ export type OutboxEventUncheckedCreateInput = {
   attempts?: number
   availableAt?: Date | string
   lockedAt?: Date | string | null
+  lockToken?: string | null
   publishedAt?: Date | string | null
   lastError?: string | null
   createdAt?: Date | string
@@ -380,6 +394,7 @@ export type OutboxEventUpdateInput = {
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   availableAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -395,6 +410,7 @@ export type OutboxEventUncheckedUpdateInput = {
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   availableAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -410,6 +426,7 @@ export type OutboxEventCreateManyInput = {
   attempts?: number
   availableAt?: Date | string
   lockedAt?: Date | string | null
+  lockToken?: string | null
   publishedAt?: Date | string | null
   lastError?: string | null
   createdAt?: Date | string
@@ -425,6 +442,7 @@ export type OutboxEventUpdateManyMutationInput = {
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   availableAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -440,6 +458,7 @@ export type OutboxEventUncheckedUpdateManyInput = {
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   availableAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -455,6 +474,7 @@ export type OutboxEventCountOrderByAggregateInput = {
   attempts?: Prisma.SortOrder
   availableAt?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrder
+  lockToken?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   lastError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -473,6 +493,7 @@ export type OutboxEventMaxOrderByAggregateInput = {
   attempts?: Prisma.SortOrder
   availableAt?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrder
+  lockToken?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   lastError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -487,6 +508,7 @@ export type OutboxEventMinOrderByAggregateInput = {
   attempts?: Prisma.SortOrder
   availableAt?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrder
+  lockToken?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   lastError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -512,6 +534,7 @@ export type OutboxEventSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   attempts?: boolean
   availableAt?: boolean
   lockedAt?: boolean
+  lockToken?: boolean
   publishedAt?: boolean
   lastError?: boolean
   createdAt?: boolean
@@ -527,6 +550,7 @@ export type OutboxEventSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   attempts?: boolean
   availableAt?: boolean
   lockedAt?: boolean
+  lockToken?: boolean
   publishedAt?: boolean
   lastError?: boolean
   createdAt?: boolean
@@ -542,6 +566,7 @@ export type OutboxEventSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   attempts?: boolean
   availableAt?: boolean
   lockedAt?: boolean
+  lockToken?: boolean
   publishedAt?: boolean
   lastError?: boolean
   createdAt?: boolean
@@ -557,13 +582,14 @@ export type OutboxEventSelectScalar = {
   attempts?: boolean
   availableAt?: boolean
   lockedAt?: boolean
+  lockToken?: boolean
   publishedAt?: boolean
   lastError?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OutboxEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "eventType" | "aggregateId" | "payload" | "status" | "attempts" | "availableAt" | "lockedAt" | "publishedAt" | "lastError" | "createdAt" | "updatedAt", ExtArgs["result"]["outboxEvent"]>
+export type OutboxEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "eventType" | "aggregateId" | "payload" | "status" | "attempts" | "availableAt" | "lockedAt" | "lockToken" | "publishedAt" | "lastError" | "createdAt" | "updatedAt", ExtArgs["result"]["outboxEvent"]>
 
 export type $OutboxEventPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "OutboxEvent"
@@ -577,6 +603,7 @@ export type $OutboxEventPayload<ExtArgs extends runtime.Types.Extensions.Interna
     attempts: number
     availableAt: Date
     lockedAt: Date | null
+    lockToken: string | null
     publishedAt: Date | null
     lastError: string | null
     createdAt: Date
@@ -1012,6 +1039,7 @@ export interface OutboxEventFieldRefs {
   readonly attempts: Prisma.FieldRef<"OutboxEvent", 'Int'>
   readonly availableAt: Prisma.FieldRef<"OutboxEvent", 'DateTime'>
   readonly lockedAt: Prisma.FieldRef<"OutboxEvent", 'DateTime'>
+  readonly lockToken: Prisma.FieldRef<"OutboxEvent", 'String'>
   readonly publishedAt: Prisma.FieldRef<"OutboxEvent", 'DateTime'>
   readonly lastError: Prisma.FieldRef<"OutboxEvent", 'String'>
   readonly createdAt: Prisma.FieldRef<"OutboxEvent", 'DateTime'>
