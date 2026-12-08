@@ -80,16 +80,26 @@ export async function dispatchPendingEvents(
         removeOnComplete: 100,
         removeOnFail: 500,
       });
-
-      await prisma.outboxEvent.update({
-        where: { id: event.id },
+      const published = await prisma.outboxEvent.updateMany({
+        where: {
+          id: event.id,
+          lockToken: event.lockToken,
+          status: "PROCESSING",
+        },
         data: {
           status: "PUBLISHED",
           publishedAt: new Date(),
           lockedAt: null,
+          lockToken: null,
           lastError: null,
         },
       });
+
+      if (published.count !== 1) {
+        console.warn(
+          `Lost ownership of outbox event ${event.id}; cannot mark it PUBLISHED`,
+        );
+      }
 
       console.log(`Outbox event ${event.id} published successfully`);
     } catch (error) {
@@ -99,18 +109,28 @@ export async function dispatchPendingEvents(
       const permanentlyFailed = event.attempts >= MAX_ATTEMPTS;
 
       const retryDelay = Math.min(1000 * 2 ** event.attempts, 60000);
-
-      await prisma.outboxEvent.update({
-        where: { id: event.id },
+      const failed = await prisma.outboxEvent.updateMany({
+        where: {
+          id: event.id,
+          lockToken: event.lockToken,
+          status: "PROCESSING",
+        },
         data: {
           status: permanentlyFailed ? "FAILED" : "PENDING",
           availableAt: permanentlyFailed
             ? new Date()
             : new Date(Date.now() + retryDelay),
           lockedAt: null,
+          lockToken: null,
           lastError: errorMessage,
         },
       });
+
+      if (failed.count !== 1) {
+        console.warn(
+          `Lost ownership of outbox event ${event.id}; cannot update failure state`,
+        );
+      }
 
       console.error(
         `Outbox event ${event.id} failed on attempt ${event.attempts}:`,
