@@ -148,7 +148,9 @@ export const TaskExecutionScalarFieldEnum = {
   startedAt: 'startedAt',
   completedAt: 'completedAt',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  lockedAt: 'lockedAt',
+  lockToken: 'lockToken'
 } as const
 
 export type TaskExecutionScalarFieldEnum = (typeof TaskExecutionScalarFieldEnum)[keyof typeof TaskExecutionScalarFieldEnum]
@@ -163,6 +165,7 @@ export const OutboxEventScalarFieldEnum = {
   attempts: 'attempts',
   availableAt: 'availableAt',
   lockedAt: 'lockedAt',
+  lockToken: 'lockToken',
   publishedAt: 'publishedAt',
   lastError: 'lastError',
   createdAt: 'createdAt',
