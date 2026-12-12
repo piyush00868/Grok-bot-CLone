@@ -277,6 +277,8 @@ worker.on("error", (error) => {
 
 console.log(`Worker listening to queue: ${QUEUE_NAME}`);
 
+console.log(`Worker PID: ${process.pid}`);
+
 async function shutdown() {
   console.log("Shutting down worker...");
 
