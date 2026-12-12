@@ -31,8 +31,10 @@ export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole]
 export const TaskExecutionStatus = {
   PENDING: 'PENDING',
   PROCESSING: 'PROCESSING',
+  CANCEL_REQUESTED: 'CANCEL_REQUESTED',
   COMPLETED: 'COMPLETED',
-  FAILED: 'FAILED'
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED'
 } as const
 
 export type TaskExecutionStatus = (typeof TaskExecutionStatus)[keyof typeof TaskExecutionStatus]
