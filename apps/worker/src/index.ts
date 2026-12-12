@@ -1,4 +1,8 @@
-import "dotenv/config";
+import dotenv from "dotenv";
+import { resolve } from "node:path";
+dotenv.config({
+  path: resolve(process.cwd(), "../api/.env"),
+});
 import { dispatchPendingEvents } from "./outbox-dispatcher.js";
 import { Worker, Queue } from "bullmq";
 import { randomUUID } from "node:crypto";
