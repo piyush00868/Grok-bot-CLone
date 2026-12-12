@@ -1,0 +1,12 @@
+{
+    "sqltools.connections": [
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "driver": "PostgreSQL",
+            "name": "agent",
+            "connectString": "postgresql://agent_admin:local_dev_password@localhost:5432/agent_platform?schema=public"
+        }
+    ]
+}
