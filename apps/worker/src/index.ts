@@ -56,8 +56,7 @@ const dispatcherInterval = setInterval(() => {
 void runDispatcher();
 
 const LEASE_DURATION_MS = 60_000;
-const HEARTBEAT_INTERVAL_MS = 20_000;
-
+const HEARTBEAT_INTERVAL_MS = 1_000;
 function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
@@ -83,6 +82,11 @@ const worker = new Worker(
   QUEUE_NAME,
 
   async (job) => {
+    console.log("WORKER PROCESSOR ENTERED:", {
+      jobId: job.id,
+      attempt: job.attemptsMade + 1,
+      pid: process.pid,
+    });
     const executionId = job.data.executionId as string;
 
     if (!executionId) {
@@ -196,6 +200,7 @@ const worker = new Worker(
     console.log(`Claimed job ${job.id} | Attempt ${attempt}/${maxAttempts}`);
 
     let leaseLost = false;
+    let cancellationRequested = false;
     const abortController = new AbortController();
 
     // Keep the lease alive while the task is running.
@@ -213,8 +218,27 @@ const worker = new Worker(
         });
 
         if (renewal.count !== 1) {
-          leaseLost = true;
-          console.error(`Lease lost for execution ${executionId}`);
+          const latest = await prisma.taskExecution.findUnique({
+            where: { id: executionId },
+            select: {
+              status: true,
+              lockToken: true,
+            },
+          });
+
+          if (
+            latest?.status === "CANCEL_REQUESTED" &&
+            latest.lockToken === lockToken
+          ) {
+            cancellationRequested = true;
+
+            console.log(`Cancellation detected for execution ${executionId}`);
+
+            abortController.abort();
+          } else {
+            leaseLost = true;
+            console.error(`Lease lost for execution ${executionId}`);
+          }
         }
       } catch (error) {
         console.error("Lease heartbeat failed:", error);
@@ -226,8 +250,15 @@ const worker = new Worker(
         throw new Error(`Simulated failure on attempt ${attempt}`);
       }
 
-      await abortableDelay(2000, abortController.signal);
+      console.log("Starting 30-second task delay:", {
+        executionId,
+        pid: process.pid,
+        delayMs: 30_000,
+      });
 
+      await abortableDelay(30_000, abortController.signal);
+
+      console.log("30-second task delay finished:", executionId);
       if (leaseLost) {
         throw new Error("Worker lost execution lease");
       }
@@ -256,6 +287,24 @@ const worker = new Worker(
       });
 
       if (completion.count !== 1) {
+        const latest = await prisma.taskExecution.findUnique({
+          where: { id: executionId },
+          select: {
+            status: true,
+            lockToken: true,
+          },
+        });
+
+        if (
+          latest?.status === "CANCEL_REQUESTED" &&
+          latest.lockToken === lockToken
+        ) {
+          cancellationRequested = true;
+          abortController.abort();
+
+          throw new Error("Task cancellation requested");
+        }
+
         throw new Error("Could not complete execution: lease ownership lost");
       }
 
@@ -263,6 +312,33 @@ const worker = new Worker(
 
       return output;
     } catch (error) {
+      if (cancellationRequested) {
+        const cancelled = await prisma.taskExecution.updateMany({
+          where: {
+            id: executionId,
+            lockToken,
+            status: "CANCEL_REQUESTED",
+          },
+          data: {
+            status: "CANCELLED",
+            completedAt: new Date(),
+            error: null,
+            lockedAt: null,
+            lockToken: null,
+          },
+        });
+
+        if (cancelled.count === 1) {
+          console.log(`Job ${job.id} cancelled successfully`);
+
+          return {
+            success: false,
+            cancelled: true,
+          };
+        }
+
+        throw new Error("Could not finalize cancellation: ownership changed");
+      }
       const errorMessage =
         error instanceof Error ? error.message : String(error);
 
