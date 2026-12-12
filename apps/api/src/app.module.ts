@@ -15,6 +15,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         isGlobal: true,
       }),
       PrismaModule,
+      AuthModule,
 
       BullModule.forRoot({
         connection:{
