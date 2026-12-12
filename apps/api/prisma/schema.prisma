@@ -78,10 +78,11 @@ model Message {
 enum TaskExecutionStatus {
   PENDING
   PROCESSING
+  CANCEL_REQUESTED
   COMPLETED
   FAILED
+  CANCELLED
 }
-
 enum OutboxEventStatus {
   PENDING
   PROCESSING
