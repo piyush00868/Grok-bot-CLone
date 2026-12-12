@@ -7,6 +7,7 @@ import {
   Query,
   BadRequestException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -143,6 +144,72 @@ export class TasksController {
         total,
         totalPages: Math.ceil(total / limitNumber),
       },
+    };
+  }
+
+  @Post('executions/:id/cancel')
+  async cancelExecution(@Param('id') id: string) {
+    const execution = await this.prisma.taskExecution.findUnique({
+      where: { id },
+    });
+
+    if (!execution) {
+      throw new NotFoundException('Task execution not found');
+    }
+
+    if (
+      execution.status === 'COMPLETED' ||
+      execution.status === 'FAILED' ||
+      execution.status === 'CANCELLED'
+    ) {
+      throw new ConflictException(
+        `Cannot cancel an execution with status ${execution.status}`,
+      );
+    }
+
+    if (execution.status === 'CANCEL_REQUESTED') {
+      return {
+        success: true,
+        message: 'Cancellation has already been requested',
+        executionId: id,
+        status: 'CANCEL_REQUESTED',
+      };
+    }
+
+    const newStatus =
+      execution.status === 'PENDING' ? 'CANCELLED' : 'CANCEL_REQUESTED';
+
+    const result = await this.prisma.taskExecution.updateMany({
+      where: {
+        id,
+        status: execution.status,
+      },
+      data: {
+        status: newStatus,
+        ...(newStatus === 'CANCELLED'
+          ? {
+              completedAt: new Date(),
+              lockedAt: null,
+              lockToken: null,
+            }
+          : {}),
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new ConflictException(
+        'Execution state changed. Please fetch the latest execution and retry.',
+      );
+    }
+
+    return {
+      success: true,
+      message:
+        newStatus === 'CANCELLED'
+          ? 'Pending execution cancelled successfully'
+          : 'Cancellation requested successfully',
+      executionId: id,
+      status: newStatus,
     };
   }
 
