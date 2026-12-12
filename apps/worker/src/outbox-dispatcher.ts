@@ -179,9 +179,10 @@ export async function dispatchPendingEvents(
           `Lost ownership of outbox event ${event.id}; cannot mark it PUBLISHED`,
         );
       } else {
-        console.log(`Outbox event ${event.id} published successfully`);
+        console.log(
+          `[PID ${process.pid}] Outbox event ${event.id} published successfully`,
+        );
       }
-      console.log(`Outbox event ${event.id} published successfully`);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : String(error);
