@@ -58,6 +58,27 @@ void runDispatcher();
 const LEASE_DURATION_MS = 60_000;
 const HEARTBEAT_INTERVAL_MS = 20_000;
 
+function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error("Task cancellation requested"));
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+
+    function onAbort() {
+      clearTimeout(timer);
+      reject(new Error("Task cancellation requested"));
+    }
+
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 const worker = new Worker(
   QUEUE_NAME,
 
@@ -95,6 +116,17 @@ const worker = new Worker(
         success: false,
         skipped: true,
         reason: "Execution already failed",
+      };
+    }
+
+    if (existingExecution.status === "CANCELLED") {
+      console.log(`Skipping cancelled execution: ${executionId}`);
+
+      return {
+        success: false,
+        cancelled: true,
+        skipped: true,
+        reason: "Execution was cancelled before processing",
       };
     }
 
@@ -147,6 +179,15 @@ const worker = new Worker(
         };
       }
 
+      if (latest?.status === "CANCELLED") {
+        return {
+          success: false,
+          cancelled: true,
+          skipped: true,
+          reason: "Execution was cancelled",
+        };
+      }
+
       throw new Error(
         `Execution ${executionId} is currently claimed by another worker`,
       );
@@ -155,6 +196,7 @@ const worker = new Worker(
     console.log(`Claimed job ${job.id} | Attempt ${attempt}/${maxAttempts}`);
 
     let leaseLost = false;
+    const abortController = new AbortController();
 
     // Keep the lease alive while the task is running.
     const heartbeat = setInterval(async () => {
@@ -184,7 +226,7 @@ const worker = new Worker(
         throw new Error(`Simulated failure on attempt ${attempt}`);
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await abortableDelay(2000, abortController.signal);
 
       if (leaseLost) {
         throw new Error("Worker lost execution lease");
