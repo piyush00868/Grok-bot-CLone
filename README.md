@@ -4,9 +4,7 @@ building grok bot clone that let users create agents that
 can work across conversations, use tools, and eventually run background
 tasks in a shared user workspace.
 
-> **Project directory:** `E:\Grok bot CLone`\
-> **Status:** Early development --- Foundation complete; Authentication
-> and User Workspace (Phase 2) in progress.
+
 
 ## Table of contents
 
