@@ -1,5 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import cookieParser from 'cookie-parser';
+
 import { AppModule, ObserveInstrument } from './app.module.js';
 
 async function bootstrap() {
@@ -7,6 +9,16 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
+  // Parse incoming cookies
+  app.use(cookieParser());
+
+  // Allow frontend requests with credentials
+  app.enableCors({
+    origin: process.env.WEB_URL ?? 'http://localhost:3000',
+    credentials: true,
+  });
+
+  // Global request validation
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
