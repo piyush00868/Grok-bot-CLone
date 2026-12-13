@@ -1,7 +1,8 @@
-import {
-  ConflictException,
-  Injectable,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
+
+import { UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { LoginDto } from './dto/login.dto.js';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SignupDto } from './dto/signup.dto.js';
@@ -11,6 +12,7 @@ import * as bcrypt from 'bcrypt';
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
   ) {}
 
   async signup(signupDto: SignupDto) {
@@ -48,6 +50,48 @@ export class AuthService {
 
     return {
       message: 'Account created successfully',
+      user: safeUser,
+    };
+  }
+
+  async login(loginDto: LoginDto) {
+    const { email, password } = loginDto;
+
+    // 1. Find user by email
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      include: {
+        workspace: true,
+      },
+    });
+
+    // 2. Reject invalid credentials
+    if (!user || !user.passwordHash) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    // 3. Compare password with stored hash
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    // 4. Generate JWT access token
+    const payload = {
+      sub: user.id,
+      email: user.email,
+    };
+
+    const accessToken = await this.jwtService.signAsync(payload);
+
+    // 5. Never return passwordHash
+    const { passwordHash: _, ...safeUser } = user;
+
+    return {
+      message: 'Login successful',
+      accessToken,
+      tokenType: 'Bearer',
       user: safeUser,
     };
   }
