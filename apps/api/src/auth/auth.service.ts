@@ -95,4 +95,19 @@ export class AuthService {
       user: safeUser,
     };
   }
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { workspace: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const { passwordHash: _, ...safeUser } = user;
+
+    return { user: safeUser };
+  }
 }
