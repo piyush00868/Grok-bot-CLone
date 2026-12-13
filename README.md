@@ -151,8 +151,7 @@ should publish the task are recorded together in the database.
 -   [x] Logout clears the `access_token` cookie.
 -   [x] Cookie parser, credentialed CORS, and global validation
     configured.
--   [x] JWT strategy file created and type-checked.
--   [ ] Confirm JWT strategy registration in AuthModule.
+-   [x] JWT strategy registered by `AuthModule`.
 -   [ ] Implement and test JWT authentication guard.
 -   [ ] Add an authenticated-user decorator.
 -   [ ] Protect private API routes.
