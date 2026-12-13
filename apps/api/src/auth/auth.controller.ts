@@ -1,7 +1,9 @@
-import { Body, Controller, Post, Res, HttpCode } from '@nestjs/common';
+import { Body, Controller, Post, Res, HttpCode, Get } from '@nestjs/common';
 import type { Response } from 'express';
-
+import { UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { CurrentUser } from './decorators/current-user-decorators.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 
@@ -48,5 +50,11 @@ export class AuthController {
     return {
       message: 'Logged out successfully',
     };
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  getProfile(@CurrentUser() user: { userId: string; email: string }) {
+    return this.authService.getProfile(user.userId);
   }
 }
