@@ -7,10 +7,12 @@ import { ConfigModule } from '@nestjs/config';
 import { TasksModule } from './tasks/tasks.module.js';
 import { BullModule } from '@nestjs/bullmq';
 import { AuthModule } from './auth/auth.module.js';
+import { WorkspacesModule } from './workspaces/workspaces.module.js';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
+    WorkspacesModule,
       ConfigModule.forRoot({
         isGlobal: true,
       }),
